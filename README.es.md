@@ -185,6 +185,16 @@ no garantiza el número de página; el programa no inventa referencias.
   Foundry antes de repetir la carga. Una interrupción justo entre creación remota
   y guardado local puede dejar un recurso huérfano; revisa el proyecto en ese caso.
 
+### Limpiar la demo para empezar de nuevo
+
+Ejecuta `python 05_limpiar.py`. El script muestra los recursos seleccionados y
+solo continúa si escribes `BORRAR`. Elimina las versiones cuyo agente tiene el
+nombre configurado y metadatos `demo_config`, las conversaciones registradas en
+`estado.json`, el Vector Store y el archivo subido. No elimina el proyecto, el
+deployment ni recursos sin IDs guardados; al terminar, reinicia el estado local.
+Las conversaciones de ejecuciones anteriores a este cambio no están registradas
+y deben eliminarse manualmente si también quieres borrarlas.
+
 ## Guion didáctico: unos 20 minutos
 
 | Tiempo | Mostrar y ejecutar | Mensaje clave |

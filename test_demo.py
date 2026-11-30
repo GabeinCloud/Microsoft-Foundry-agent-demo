@@ -31,6 +31,7 @@ MODELO = cargar("01_modelo")
 DOCUMENTO = cargar("02_documento")
 AGENTE = cargar("03_agente")
 CHAT = cargar("04_chat")
+LIMPIAR = cargar("05_limpiar")
 ENDPOINT = "https://demo.services.ai.azure.com/api/projects/demo"
 
 
@@ -223,12 +224,54 @@ class DemoTests(unittest.TestCase):
                 self.assertEqual(llamada.kwargs["conversation"], "conv_demo")
                 self.assertEqual(llamada.kwargs["extra_body"]["agent_reference"]["version"], "1")
             self.assertIn("Source: manual_empresa.pdf (file_demo)", self.salida.getvalue())
+            self.assertEqual(comun.cargar_estado(ENDPOINT)["conversation_ids"], ["conv_demo"])
+
+    def test_limpieza_cancelada_no_borra_recursos(self):
+        estado = self.estado_listo()
+        estado["conversation_ids"] = ["conv_demo"]
+        comun.guardar_estado(estado)
+        versiones = [
+            SimpleNamespace(version="1", metadata={"demo_config": "hash"}),
+            SimpleNamespace(version="2", metadata={}),
+        ]
+        with clientes_simulados(LIMPIAR) as (proyecto, cliente):
+            proyecto.agents.list_versions.return_value = versiones
+            with patch("builtins.input", return_value="no"):
+                LIMPIAR.main()
+            proyecto.agents.delete_version.assert_not_called()
+            cliente.conversations.delete.assert_not_called()
+            cliente.vector_stores.delete.assert_not_called()
+            cliente.files.delete.assert_not_called()
+        self.assertEqual(comun.cargar_estado(ENDPOINT), estado)
+
+    def test_limpieza_confirmada_borra_solo_recursos_demo_y_reinicia_estado(self):
+        estado = self.estado_listo()
+        estado["conversation_ids"] = ["conv_demo"]
+        comun.guardar_estado(estado)
+        versiones = [
+            SimpleNamespace(version="1", metadata={"demo_config": "hash1"}),
+            SimpleNamespace(version="2", metadata={"demo_config": "hash2"}),
+            SimpleNamespace(version="foreign", metadata={"owner": "other"}),
+        ]
+        with clientes_simulados(LIMPIAR) as (proyecto, cliente):
+            proyecto.agents.list_versions.return_value = versiones
+            with patch("builtins.input", return_value="BORRAR"):
+                LIMPIAR.main()
+            self.assertEqual(
+                [llamada.kwargs["agent_version"] for llamada in proyecto.agents.delete_version.call_args_list],
+                ["1", "2"],
+            )
+            cliente.conversations.delete.assert_called_once_with("conv_demo")
+            cliente.vector_stores.delete.assert_called_once_with("vs_demo")
+            cliente.files.delete.assert_called_once_with("file_demo")
+        self.assertEqual(comun.cargar_estado(ENDPOINT), {"project_endpoint": ENDPOINT})
 
     def test_chat_exit_salir_y_sair_terminan_sin_consultar_modelo(self):
         self.estado_listo()
         for comando in ("EXIT", "salir", "Sair"):
             with self.subTest(comando=comando), clientes_simulados(CHAT) as (proyecto, cliente):
                 proyecto.agents.get_version.return_value = SimpleNamespace(name="DocumentAssistant", version="1")
+                cliente.conversations.create.return_value.id = "conv_demo"
                 with patch("builtins.input", return_value=comando):
                     CHAT.main()
                 cliente.responses.create.assert_not_called()

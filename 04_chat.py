@@ -3,7 +3,7 @@
 from azure.ai.projects import AIProjectClient
 from azure.identity import DefaultAzureCredential
 
-from comun import cargar_estado, configuracion, ejecutar, exigir_documento
+from comun import cargar_estado, configuracion, ejecutar, exigir_documento, guardar_estado
 
 
 COMANDOS_SALIDA = ("exit", "salir", "sair")
@@ -31,6 +31,11 @@ def main():
     endpoint, modelo, nombre = configuracion()
     estado = cargar_estado(endpoint)
     exigir_documento(estado)
+    if not isinstance(estado.get("conversation_ids", []), list) or not all(
+        isinstance(conversation_id, str) and conversation_id
+        for conversation_id in estado.get("conversation_ids", [])
+    ):
+        raise ValueError("conversation_ids in estado.json must be a list of non-empty IDs.")
     if not estado.get("agent_version") or estado.get("agent_name") != nombre:
         raise ValueError("Run 03_agente.py first for this agent.")
     if estado.get("model") != modelo:
@@ -46,6 +51,10 @@ def main():
         )
         # Foundry keeps the history of this conversation between questions.
         conversacion = cliente.conversations.create()
+        conversaciones = estado.setdefault("conversation_ids", [])
+        if conversacion.id not in conversaciones:
+            conversaciones.append(conversacion.id)
+            guardar_estado(estado)
         print(f"{agente.name} | version {agente.version}")
         print(f"Conversation: {conversacion.id}\nType a question or 'exit'.")
         while True:

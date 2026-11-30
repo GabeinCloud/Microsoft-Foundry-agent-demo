@@ -112,6 +112,9 @@ para usar el enlace actualizado.
 - Recordar que los tokens, las llamadas a File Search y el almacenamiento pueden tener costes.
 - Cerrar el programa no elimina recursos ni conversaciones en Foundry.
 - Eliminar manualmente solo los recursos de la demo cuando ya no sean necesarios.
+- Para reiniciar la demo, ejecutar `python 05_limpiar.py` y escribir `BORRAR`
+  después de revisar la lista. Las conversaciones antiguas no registradas se
+  eliminan manualmente.
 
 Pruebas locales, sin llamadas a Azure:
 

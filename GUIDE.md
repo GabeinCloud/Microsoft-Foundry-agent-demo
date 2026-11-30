@@ -108,6 +108,8 @@ link.
 - Remember that tokens, File Search calls and storage can have costs.
 - Closing the program does not delete resources or conversations in Foundry.
 - Manually delete only the demo resources when they are no longer needed.
+- To reset the demo, run `python 05_limpiar.py` and type `BORRAR` after checking
+  the list. Older untracked conversations must be deleted manually.
 
 Local tests, without calls to Azure:
 

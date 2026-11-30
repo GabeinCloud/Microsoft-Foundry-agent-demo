@@ -183,6 +183,16 @@ not guarantee a page number; the program does not invent references.
   Foundry before repeating the upload. An interruption right between remote
   creation and local save can leave an orphan resource; check the project then.
 
+### Cleaning the demo to start over
+
+Run `python 05_limpiar.py`. The script previews the selected resources and
+continues only if you type `BORRAR`. It deletes versions whose agent has the
+configured name and `demo_config` metadata, conversations recorded in
+`estado.json`, the Vector Store and the uploaded file. It does not delete the
+project, deployment or resources without saved IDs; after success, it resets the
+local state. Conversations from runs before this change are not tracked and must
+be deleted manually if you also want them removed.
+
 ## Teaching script: about 20 minutes
 
 | Time | Show and run | Key message |
